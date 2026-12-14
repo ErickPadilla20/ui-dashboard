@@ -93,9 +93,20 @@ export function OrdersTable({ orders, filters, onFiltersChange }: Props) {
             </select>
           </label>
         </form>
-        <p role="status" aria-live="polite" className="mt-3 text-sm text-slate-600 dark:text-slate-300">
-          {orders.length === 1 ? "1 pedido" : `${orders.length.toLocaleString("es-MX")} pedidos`}
-        </p>
+        <div className="mt-3 flex items-center justify-between gap-3">
+          <p role="status" aria-live="polite" className="text-sm text-slate-600 dark:text-slate-300">
+            {orders.length === 1 ? "1 pedido" : `${orders.length.toLocaleString("es-MX")} pedidos`}
+          </p>
+          {(filters.query || filters.status !== "todos" || filters.region !== "todas") && (
+            <button
+              type="button"
+              onClick={() => update({ query: "", status: "todos", region: "todas" })}
+              className="rounded-md px-2 py-1 text-sm font-medium text-indigo-700 underline hover:no-underline dark:text-indigo-300"
+            >
+              Limpiar filtros
+            </button>
+          )}
+        </div>
       </div>
 
       <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Tabla de pedidos, desplazable">

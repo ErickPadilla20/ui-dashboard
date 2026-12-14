@@ -66,6 +66,16 @@ describe("tabla filtrable", () => {
     expect(within(kpis).getAllByText("$0")).toHaveLength(2); // ingresos y ticket: cancelados no suman
   });
 
+  it("limpia los filtros con un botón que solo aparece si hay filtros", async () => {
+    const user = userEvent.setup();
+    render(<App orders={orders} />);
+    expect(screen.queryByRole("button", { name: "Limpiar filtros" })).not.toBeInTheDocument();
+    await user.selectOptions(screen.getByLabelText("Región"), "Sur");
+    await user.click(screen.getByRole("button", { name: "Limpiar filtros" }));
+    expect(screen.getByLabelText("Región")).toHaveValue("todas");
+    expect(screen.getByRole("status")).toHaveTextContent(`${orders.length} pedidos`);
+  });
+
   it("busca y muestra el estado vacío", async () => {
     const user = userEvent.setup();
     render(<App orders={orders} />);
