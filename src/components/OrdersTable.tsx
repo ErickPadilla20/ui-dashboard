@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 
+import { downloadCsv } from "../lib/csv";
 import { type Order, REGIONS, type Status, STATUSES } from "../lib/data";
 import {
   type Filters,
@@ -97,6 +98,7 @@ export function OrdersTable({ orders, filters, onFiltersChange }: Props) {
           <p role="status" aria-live="polite" className="text-sm text-slate-600 dark:text-slate-300">
             {orders.length === 1 ? "1 pedido" : `${orders.length.toLocaleString("es-MX")} pedidos`}
           </p>
+          <div className="flex items-center gap-2">
           {(filters.query || filters.status !== "todos" || filters.region !== "todas") && (
             <button
               type="button"
@@ -106,6 +108,15 @@ export function OrdersTable({ orders, filters, onFiltersChange }: Props) {
               Limpiar filtros
             </button>
           )}
+            <button
+              type="button"
+              onClick={() => downloadCsv(sorted)}
+              disabled={orders.length === 0}
+              className="rounded-md border border-slate-300 px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-100 disabled:opacity-50 dark:border-slate-600 dark:text-slate-200 dark:hover:bg-slate-700"
+            >
+              Exportar CSV
+            </button>
+          </div>
         </div>
       </div>
 
