@@ -49,7 +49,7 @@ flowchart LR
     V --> P[Lighthouse en producción<br/>5 corridas × 2 temas, falla si &lt; 90]
 ```
 
-Un solo secreto en GitHub: `VERCEL_TOKEN`. `scripts/configure-vercel.sh` crea el proyecto en Vercel si no existe.
+Un solo secreto en GitHub: `VERCEL_TOKEN` (o `TOKEN`). `scripts/configure-vercel.sh` crea el proyecto en Vercel si no existe.
 
 ## Desarrollo local
 
