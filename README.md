@@ -6,15 +6,30 @@ Panel web de ventas **responsivo y accesible (WCAG 2.1 AA)** con tabla filtrable
 
 **Stack:** React 19 · TypeScript · Tailwind CSS 4 · Vite · Vitest + Testing Library + axe-core · Lighthouse CI · GitHub Actions · Vercel
 
-## Resultados
+**Demo:** https://ui-dashboard-zerorypers-projects.vercel.app (modo oscuro: [`?theme=dark`](https://ui-dashboard-zerorypers-projects.vercel.app/?theme=dark))
 
-> Se llenan con los números reales de Lighthouse en producción.
+## Resultados (13 de diciembre de 2026)
+
+Lighthouse (móvil, configuración por defecto) contra el **sitio público**, 5 corridas por tema en cada despliegue:
+
+| Métrica | Tema claro | Tema oscuro |
+|---|---|---|
+| Rendimiento | **100** | **100** |
+| Accesibilidad | **100** | **100** |
+| Buenas prácticas | 100 | 100 |
+
+El mismo resultado (mediana de 5) se repitió en los 5 despliegues de producción. Además:
+
+- **33 pruebas**, con axe-core sin violaciones en ambos temas; cobertura 96 % de líneas.
+- **Commit → producción:** mediana de 1 min 48 s en 5 despliegues (máx. 2 min 2 s).
+- Un commit con pruebas rotas fue **bloqueado por CI** y nunca llegó a producción.
+- SEO marca 63 porque Vercel envía `X-Robots-Tag: noindex` en los dominios `*.vercel.app` de este plan; con un dominio propio desaparece. No es parte del objetivo.
 
 ## Qué incluye
 
 - **Indicadores**: ingresos, pedidos, ticket promedio y % entregados. Responden a los filtros.
 - **Gráficas** de ingresos por mes y por región, en SVG propio (sin librería de gráficas, para no cargar JS de más). Cada una tiene título y descripción accesibles, y un botón **Ver como tabla** con los mismos datos para quien no puede ver la gráfica.
-- **Tabla de pedidos**: búsqueda sin acentos ni mayúsculas, filtros por estado y región, orden por cualquier columna (`aria-sort`), paginación y conteo anunciado a lectores de pantalla (`aria-live`).
+- **Tabla de pedidos**: búsqueda sin acentos ni mayúsculas, filtros por estado y región (guardados en la URL para compartir la vista), orden por cualquier columna (`aria-sort`), paginación de 10/25/50, exportación a CSV y conteo anunciado a lectores de pantalla (`aria-live`).
 - **Modo oscuro**: sigue la preferencia del sistema, recuerda la elección y se aplica antes de pintar (sin parpadeo). `?theme=dark` lo fuerza, y así Lighthouse mide el contraste de ambos temas.
 - **Responsivo**: en celular la tabla se desplaza dentro de su propio contenedor (enfocable con teclado) sin desbordar la página, y las gráficas se dibujan al ancho real para que el texto no se encoja.
 
