@@ -23,7 +23,7 @@ El mismo resultado (mediana de 5) se repitió en los 5 despliegues de producció
 - **33 pruebas**, con axe-core sin violaciones en ambos temas; cobertura 96 % de líneas.
 - **Commit → producción:** mediana de 1 min 48 s en 5 despliegues (máx. 2 min 2 s).
 - Un commit con pruebas rotas fue **bloqueado por CI** y nunca llegó a producción.
-- SEO marca 63 porque Vercel envía `X-Robots-Tag: noindex` en los dominios `*.vercel.app` de este plan; con un dominio propio desaparece. No es parte del objetivo.
+- SEO marca 63 porque Vercel responde con `X-Robots-Tag: noindex` en este dominio `*.vercel.app` (verificado en las cabeceras), no por el código de la página. No es parte del objetivo.
 
 ## Qué incluye
 
