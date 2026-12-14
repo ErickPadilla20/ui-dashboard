@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import axe from "axe-core";
 import { describe, expect, it } from "vitest";
 
-import { App } from "../src/App";
+import { App, filtersFromUrl } from "../src/App";
 import { generateOrders } from "../src/lib/data";
 
 const orders = generateOrders(60, 11);
@@ -148,5 +148,30 @@ describe("gráficas", () => {
     render(<App orders={orders} />);
     const [chart] = screen.getAllByRole("img");
     expect(chart).toHaveAccessibleDescription(/Máximo: \w+ con \$/);
+  });
+});
+
+describe("filtros en la URL", () => {
+  it("se leen al cargar e ignoran valores inválidos", () => {
+    expect(filtersFromUrl("?q=ana&estado=pendiente&region=Sur")).toEqual({ query: "ana", status: "pendiente", region: "Sur" });
+    expect(filtersFromUrl("?estado=perdido&region=Marte")).toEqual({ query: "", status: "todos", region: "todas" });
+  });
+
+  it("se escriben al cambiar y conservan otros parámetros", async () => {
+    window.history.replaceState(null, "", "/?theme=dark");
+    const user = userEvent.setup();
+    render(<App orders={orders} />);
+    await user.selectOptions(screen.getByLabelText("Estado"), "enviado");
+    expect(window.location.search).toBe("?theme=dark&estado=enviado");
+    await user.click(screen.getByRole("button", { name: "Limpiar filtros" }));
+    expect(window.location.search).toBe("?theme=dark");
+    window.history.replaceState(null, "", "/");
+  });
+
+  it("arranca con los filtros de la URL", () => {
+    window.history.replaceState(null, "", "/?region=Norte");
+    render(<App orders={orders} />);
+    expect(screen.getByLabelText("Región")).toHaveValue("Norte");
+    window.history.replaceState(null, "", "/");
   });
 });

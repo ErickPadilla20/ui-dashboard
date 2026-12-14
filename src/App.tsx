@@ -1,17 +1,40 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import { BarChart } from "./components/BarChart";
 import { KpiCards } from "./components/KpiCards";
 import { OrdersTable } from "./components/OrdersTable";
-import { generateOrders, type Order } from "./lib/data";
+import { generateOrders, type Order, REGIONS, STATUSES } from "./lib/data";
 import { computeKpis, type Filters, filterOrders, revenueByMonth, revenueByRegion } from "./lib/orders";
 import { useTheme } from "./lib/theme";
 
 const DEFAULT_FILTERS: Filters = { query: "", status: "todos", region: "todas" };
 
+/** Los filtros viven en la URL (?q=&estado=&region=) para poder compartir una vista. */
+export function filtersFromUrl(search: string): Filters {
+  const p = new URLSearchParams(search);
+  const status = p.get("estado");
+  const region = p.get("region");
+  return {
+    query: p.get("q") ?? "",
+    status: (STATUSES as readonly string[]).includes(status ?? "") ? (status as Filters["status"]) : "todos",
+    region: (REGIONS as readonly string[]).includes(region ?? "") ? (region as Filters["region"]) : "todas",
+  };
+}
+
+function syncUrl(f: Filters) {
+  const p = new URLSearchParams(window.location.search);
+  const set = (k: string, v: string, empty: string) => (v && v !== empty ? p.set(k, v) : p.delete(k));
+  set("q", f.query, "");
+  set("estado", f.status, "todos");
+  set("region", f.region, "todas");
+  const qs = p.toString();
+  window.history.replaceState(null, "", qs ? `?${qs}` : window.location.pathname);
+}
+
 export function App({ orders = generateOrders() }: { orders?: Order[] }) {
   const [theme, toggleTheme] = useTheme();
-  const [filters, setFilters] = useState<Filters>(DEFAULT_FILTERS);
+  const [filters, setFilters] = useState<Filters>(() => ({ ...DEFAULT_FILTERS, ...filtersFromUrl(window.location.search) }));
+  useEffect(() => syncUrl(filters), [filters]);
 
   // Las gráficas e indicadores responden a los mismos filtros que la tabla
   const filtered = useMemo(() => filterOrders(orders, filters), [orders, filters]);
