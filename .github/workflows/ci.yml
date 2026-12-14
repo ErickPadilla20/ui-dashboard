@@ -1,0 +1,45 @@
+name: CI
+
+on:
+  pull_request:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run lint
+      - name: Pruebas (incluye axe-core) con cobertura ≥ 80 %
+        run: npm run test:coverage
+
+  lighthouse:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - name: Lighthouse sobre el build (falla si rendimiento o accesibilidad < 90)
+        run: npx lhci autorun
+      - name: Puntajes al resumen
+        if: always()
+        run: node scripts/lighthouse-summary.mjs .lighthouseci "Lighthouse (build local)" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: lighthouse-build
+          path: .lighthouseci/
+          retention-days: 30

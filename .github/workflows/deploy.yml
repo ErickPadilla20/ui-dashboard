@@ -1,0 +1,123 @@
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ["**.md", "docs/**"]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  actions: read
+
+env:
+  PROJECT_NAME: ui-dashboard
+
+jobs:
+  quality-gate:
+    uses: ./.github/workflows/ci.yml
+
+  deploy:
+    needs: quality-gate
+    runs-on: ubuntu-latest
+    environment:
+      name: production
+      url: ${{ vars.APP_URL || steps.deploy.outputs.deployment_url }}
+    env:
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - run: npm ci
+      - run: npm install --global vercel@latest
+
+      - name: Configurar proyecto en Vercel
+        run: bash scripts/configure-vercel.sh "$PROJECT_NAME" vite
+
+      - name: Grabar el commit dentro del build
+        run: |
+          printf '{ "gitSha": "%s", "buildTime": "%s" }\n' "$GITHUB_SHA" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > public/version.json
+
+      - name: Vincular, traer configuración y construir
+        run: |
+          vercel link --yes --project "$PROJECT_NAME" --token="$VERCEL_TOKEN"
+          vercel pull --yes --environment=production --token="$VERCEL_TOKEN"
+          vercel build --prod --token="$VERCEL_TOKEN"
+
+      - name: Desplegar a producción
+        id: deploy
+        run: |
+          url=$(vercel deploy --prebuilt --prod --token="$VERCEL_TOKEN")
+          echo "deployment_url=$url" >> "$GITHUB_OUTPUT"
+          echo "Deployment: $url"
+
+      - name: Verificar que producción sirve ESTE commit
+        env:
+          DEPLOYMENT_URL: ${{ steps.deploy.outputs.deployment_url }}
+          APP_URL: ${{ vars.APP_URL }}
+        run: |
+          check() {
+            for i in $(seq 1 30); do
+              served=$(curl -fsS "$1/version.json" | jq -r .gitSha || true)
+              echo "$1 → ${served:-<sin respuesta>} (intento $i)"
+              [ "$served" = "$GITHUB_SHA" ] && return 0
+              sleep 5
+            done
+            echo "::error::$1 no sirve $GITHUB_SHA"; return 1
+          }
+          check "$DEPLOYMENT_URL"
+          if [ -n "$APP_URL" ]; then check "$APP_URL"; fi
+
+      - name: Medir tiempo commit → producción
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          COMMIT_TS: ${{ github.event.head_commit.timestamp }}
+          JOB_STATUS: ${{ job.status }}
+        run: |
+          end=$(date -u +%s)
+          run_start=$(gh api "repos/${{ github.repository }}/actions/runs/${{ github.run_id }}" --jq .run_started_at)
+          pipeline_s=$((end - $(date -u -d "$run_start" +%s)))
+          commit_s=$pipeline_s
+          [ -n "$COMMIT_TS" ] && commit_s=$((end - $(date -u -d "$COMMIT_TS" +%s)))
+          printf '{"sha":"%s","status":"%s","pipeline_seconds":%d,"commit_to_prod_seconds":%d}\n' \
+            "$GITHUB_SHA" "$JOB_STATUS" "$pipeline_s" "$commit_s" | tee deploy-metrics.json
+
+    outputs:
+      url: ${{ vars.APP_URL || steps.deploy.outputs.deployment_url }}
+
+  # El resultado que importa: Lighthouse contra la URL pública real
+  lighthouse-production:
+    needs: deploy
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - run: npm ci
+      - name: Lighthouse en producción (5 corridas por URL, ambos temas)
+        env:
+          URL: ${{ needs.deploy.outputs.url }}
+        run: |
+          # Config aparte: lighthouserc.json apunta al build local, aquí se mide el sitio público
+          jq -n --arg u "$URL" '{ci:{collect:{url:[$u+"/", $u+"/?theme=dark"], numberOfRuns:5,
+            settings:{chromeFlags:"--no-sandbox --headless=new"}}}}' > lighthouserc.prod.json
+          npx lhci collect --config=lighthouserc.prod.json
+      - name: Puntajes al resumen (falla si rendimiento o accesibilidad < 90)
+        run: |
+          node scripts/lighthouse-summary.mjs .lighthouseci "Lighthouse en producción (mediana de 5)" --json lighthouse-production.json >> "$GITHUB_STEP_SUMMARY"
+          cat lighthouse-production.json
+          node -e '
+            const r = require("./lighthouse-production.json");
+            const bad = Object.entries(r).filter(([, s]) => s.performance < 90 || s.accessibility < 90);
+            if (bad.length) { console.error("Por debajo de 90:", JSON.stringify(bad)); process.exit(1); }
+          '

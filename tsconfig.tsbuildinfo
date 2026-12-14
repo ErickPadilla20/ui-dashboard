@@ -1,0 +1,1 @@
+{"root":["./src/App.tsx","./src/main.tsx","./src/vite-env.d.ts","./src/components/BarChart.tsx","./src/components/KpiCards.tsx","./src/components/OrdersTable.tsx","./src/lib/data.ts","./src/lib/orders.ts","./src/lib/theme.ts","./src/lib/useWidth.ts","./tests/app.test.tsx","./tests/lib.test.ts","./tests/setup.ts","./vite.config.ts"],"version":"6.0.3"}

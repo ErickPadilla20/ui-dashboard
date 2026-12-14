@@ -1,0 +1,27 @@
+@import "tailwindcss";
+
+/* El modo oscuro lo controla la clase .dark en <html> (botón + preferencia del sistema) */
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  color-scheme: light;
+}
+:root.dark {
+  color-scheme: dark;
+}
+
+/* Foco siempre visible para teclado (WCAG 2.4.7) */
+:focus-visible {
+  outline: 3px solid var(--color-indigo-600);
+  outline-offset: 2px;
+}
+.dark :focus-visible {
+  outline-color: var(--color-indigo-300);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+    animation: none !important;
+  }
+}
