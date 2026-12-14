@@ -30,7 +30,7 @@ const BADGE: Record<Status, string> = {
   cancelado: "bg-rose-100 text-rose-900 dark:bg-rose-900/60 dark:text-rose-100",
 };
 
-const PAGE_SIZE = 10;
+const PAGE_SIZES = [10, 25, 50] as const;
 const control =
   "mt-1 block w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100";
 
@@ -43,9 +43,10 @@ interface Props {
 export function OrdersTable({ orders, filters, onFiltersChange }: Props) {
   const [sort, setSort] = useState<{ key: SortKey; dir: SortDir }>({ key: "date", dir: "desc" });
   const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState<number>(PAGE_SIZES[0]);
 
   const sorted = useMemo(() => sortOrders(orders, sort.key, sort.dir), [orders, sort]);
-  const { rows, pages, page: current } = paginate(sorted, page, PAGE_SIZE);
+  const { rows, pages, page: current } = paginate(sorted, page, pageSize);
 
   const update = (patch: Partial<Filters>) => {
     onFiltersChange({ ...filters, ...patch });
@@ -181,9 +182,28 @@ export function OrdersTable({ orders, filters, onFiltersChange }: Props) {
         >
           Anterior
         </button>
-        <span aria-current="page">
-          Página {current} de {pages}
-        </span>
+        <div className="flex items-center gap-3">
+          <span aria-current="page">
+            Página {current} de {pages}
+          </span>
+          <label className="flex items-center gap-2">
+            <span>Por página</span>
+            <select
+              value={pageSize}
+              onChange={(e) => {
+                setPageSize(Number(e.target.value));
+                setPage(1);
+              }}
+              className="rounded-md border border-slate-300 bg-white px-2 py-1 dark:border-slate-600 dark:bg-slate-900"
+            >
+              {PAGE_SIZES.map((n) => (
+                <option key={n} value={n}>
+                  {n}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
         <button
           type="button"
           onClick={() => setPage(current + 1)}

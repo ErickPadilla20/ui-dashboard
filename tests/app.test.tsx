@@ -120,6 +120,15 @@ describe("tabla filtrable", () => {
     await user.click(screen.getByRole("button", { name: "Anterior" }));
     expect(screen.getByText("Página 1 de 6")).toBeInTheDocument();
   });
+
+  it("cambia el tamaño de página y regresa a la primera", async () => {
+    const user = userEvent.setup();
+    render(<App orders={orders} />);
+    await user.click(screen.getByRole("button", { name: "Siguiente" }));
+    await user.selectOptions(screen.getByLabelText("Por página"), "25");
+    expect(screen.getByText("Página 1 de 3")).toBeInTheDocument();
+    expect(screen.getAllByRole("row")).toHaveLength(26);
+  });
 });
 
 describe("gráficas", () => {
